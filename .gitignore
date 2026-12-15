@@ -1,0 +1,4 @@
+node_modules/
+coverage/
+types/herdr/
+.DS_Store

@@ -1,0 +1,32 @@
+{
+  "name": "herdr-github",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Herdr mod: GitHub issues and pull requests in the active repository",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.mod.json --noEmit",
+    "typecheck:herdr": "node scripts/sync-herdr-types.ts && tsc -p tsconfig.herdr.json",
+    "test": "vitest run",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "^1.95.0",
+    "@types/node": "^24.19.4",
+    "acorn": "^8.19.0",
+    "graphql": "16.8.1",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24.2"
+  },
+  "packageManager": "pnpm@12.21.0+sha512.66fd8278ee28935ce951792d34367ff3af5c432a2756445823029533835b8da529bbe0be5130afd56ed0713fb8789e47bad82d93bd5ae2fe54b15562d6276ef0"
+}

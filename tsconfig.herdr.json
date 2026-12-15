@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.mod.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "herdr": ["./types/herdr/herdr.d.ts"]
+    }
+  },
+  "include": ["src", "types/herdr/gpui-kit.d.ts"]
+}
