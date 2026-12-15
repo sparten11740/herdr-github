@@ -1,7 +1,7 @@
 import { h_flex } from 'gpui-base';
-import { div } from 'gpui-kit';
-import { scopes } from '../../lib/gh/models.js';
+import { div, svg } from 'gpui-kit';
 import { themeColor } from '../../lib/theme.js';
+import { filterPill } from './filter-pill.js';
 export function button(colors, id, label, active, click) {
     return h_flex()
         .id(id)
@@ -17,34 +17,74 @@ export function button(colors, id, label, active, click) {
         .on_click((_, cx) => click(cx))
         .child(label);
 }
-export function controls(colors, state) {
-    const { kind, scope, data } = state;
-    const line = data ? data.name + '  ·  ' + (data.branch || 'Detached HEAD') : 'GitHub';
-    return [
-        h_flex()
-            .items_center()
-            .flex_none()
-            .gap(4)
-            .child(button(colors, 'pr', 'Pull requests', kind === 'pr', (cx) => {
-            state.kind = 'pr';
-            cx.notify();
-        }))
-            .child(button(colors, 'issue', 'Issues', kind === 'issue', (cx) => {
-            state.kind = 'issue';
-            cx.notify();
-        }))
-            .child(div().flex_1())
-            .child(button(colors, 'refresh', state.busy ? '…' : 'Refresh', false, (cx) => {
+function repositoryBar(colors, state) {
+    const { header, busy } = state;
+    const name = header?.name ?? 'GitHub';
+    const title = div().min_w(0).truncate().font_medium().text_size(13).child(name);
+    const branch = header?.branch || 'Detached HEAD';
+    const refresh = busy ? 'Refreshing GitHub' : 'Refresh GitHub';
+    return h_flex()
+        .flex_none()
+        .items_center()
+        .gap(6)
+        .px(14)
+        .h(32)
+        .bg('#ffffff0d')
+        .child(h_flex()
+        .flex_1()
+        .min_w(0)
+        .items_center()
+        .gap(6)
+        .child(header
+        ? title
+            .id('github-repository')
+            .cursor_pointer()
+            .accessibility_label(`Open ${name} on GitHub`)
+            .tooltip(header.url)
+            .hover((el) => el.text_color(themeColor(colors, 'accent')))
+            .on_click((_, cx) => cx.open_url(header.url))
+        : title)
+        .when(Boolean(header), (line) => line
+        .child(svg('mods/workspace-chrome/git-branch.svg').flex_none().size(13).text_color(themeColor(colors, 'muted')))
+        .child(div().min_w(0).truncate().text_color(themeColor(colors, 'muted')).tooltip(branch).child(branch))))
+        .child(h_flex()
+        .id('refresh')
+        .size(26)
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .rounded(6)
+        .cursor_pointer()
+        .accessibility_label(refresh)
+        .tooltip(refresh)
+        .text_color(themeColor(colors, busy ? 'accent' : 'muted'))
+        .hover((el) => el.bg(themeColor(colors, 'hover')).text_color(themeColor(colors, 'foreground')))
+        .on_click((_, cx) => {
+        if (!state.busy) {
             state.sync(cx, 'refresh');
             cx.notify();
-        })),
-        div().px(8).flex_none().truncate().tooltip(line).text_color(themeColor(colors, 'muted')).child(line),
+        }
+    })
+        .child(svg('mods/github/refresh.svg')
+        .size(15)
+        .when(busy, (icon) => icon.spin(900))));
+}
+export function controls(colors, state) {
+    function tab(kind, label) {
+        return button(colors, kind, label, state.kind === kind, (cx) => {
+            state.select(kind);
+            cx.notify();
+        });
+    }
+    return [
+        repositoryBar(colors, state),
         h_flex()
             .flex_none()
+            .items_center()
             .gap(3)
-            .children(Object.entries(scopes[kind]).map(([id, label]) => button(colors, id, label, scope === id, (cx) => {
-            state.filters[kind] = id;
-            cx.notify();
-        }))),
+            .child(tab('pr', 'Pull requests'))
+            .child(tab('issue', 'Issues'))
+            .child(div().flex_1())
+            .child(filterPill(colors, state)),
     ];
 }

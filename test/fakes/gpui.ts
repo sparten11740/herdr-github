@@ -7,6 +7,10 @@ export function element(kind: string): Element {
     get(target, property) {
       if (typeof property !== 'string' || property in target) return Reflect.get(target, property);
       return (...args: unknown[]) => {
+        if (property === 'when') {
+          const [condition, apply] = args;
+          return condition && typeof apply === 'function' ? apply(recorder) : recorder;
+        }
         calls.push([property, args]);
         return recorder;
       };
@@ -31,3 +35,4 @@ export const div = (): Element => element('div');
 export const svg = (path: string): Element => element(`svg:${path}`);
 export const h_flex = (): Element => element('h_flex');
 export const v_flex = (): Element => element('v_flex');
+export const Popover = { new: (id: string) => element('popover:' + id) };

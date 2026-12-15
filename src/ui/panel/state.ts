@@ -4,20 +4,37 @@ import { checking, exec } from 'herdr';
 import { GithubClient } from '../../lib/gh/github.js';
 import type { Kind, Scope, Result } from '../../lib/gh/models.js';
 import { context, panelVisible } from '../../lib/herdr/context.js';
+import { readPreferences, savePreferences } from './preferences.js';
+
+const client = new GithubClient(exec);
 
 export class PanelState {
-  kind: Kind = 'pr';
-  readonly filters: Record<Kind, Scope> = { pr: 'branch', issue: 'assigned' };
-  private readonly client = new GithubClient(exec);
+  private readonly preferences = readPreferences();
   private serial = 0;
   private last = 0;
   busy = false;
   private key?: string;
+  private location?: string;
+  header?: Pick<Result, 'name' | 'branch' | 'url'>;
+  filterOpen = false;
   data?: Result;
   error?: string;
 
+  get kind(): Kind {
+    return this.preferences.kind;
+  }
   get scope(): Scope {
-    return this.filters[this.kind];
+    return this.preferences.filters[this.kind];
+  }
+  select(kind: Kind, scope?: Scope): void {
+    this.filterOpen = false;
+    this.preferences.kind = kind;
+    if (scope) this.preferences.filters[kind] = scope;
+    if (!checking()) savePreferences(this.preferences);
+  }
+  private show(result: Result | undefined): void {
+    this.data = result;
+    if (result) this.header = { name: result.name, branch: result.branch, url: result.url };
   }
   get due(): boolean {
     return !this.busy && Date.now() - this.last >= 60000;
@@ -26,6 +43,12 @@ export class PanelState {
     if (checking() || !panelVisible()) return;
     const { kind, scope } = this;
     const ctx = context(scope === 'session');
+    const location = JSON.stringify([ctx?.cwd, ctx?.on, ctx?.branch]);
+    if (this.location !== location) {
+      this.header = undefined;
+      this.location = location;
+      this.filterOpen = false;
+    }
     const key = JSON.stringify([ctx, kind, scope]);
     if (key !== this.key) {
       this.key = key;
@@ -40,9 +63,9 @@ export class PanelState {
     this.busy = true;
     cx.spawn(async (task) => {
       try {
-        const data = await this.client.load(ctx, kind, scope, mode !== 'auto', previous);
+        const data = await client.load(ctx, kind, scope, mode !== 'auto', previous);
         if (serial !== this.serial) return;
-        this.data = data;
+        this.show(data);
         this.error = undefined;
       } catch (error) {
         if (serial !== this.serial) return;

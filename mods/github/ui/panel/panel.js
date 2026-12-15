@@ -26,6 +26,7 @@ export class GithubPanel extends View {
         state.sync(view);
         const colors = theme();
         const { kind, scope, data } = state;
+        const [header, tabs] = controls(colors, state);
         const message = state.error ||
             data?.warning ||
             data?.message ||
@@ -33,12 +34,19 @@ export class GithubPanel extends View {
         return v_flex()
             .size_full()
             .min_w(0)
-            .p(8)
             .gap(6)
             .bg(themeColor(colors, 'surface'))
             .text_color(themeColor(colors, 'foreground'))
             .text_size(12)
-            .children(controls(colors, state))
+            .child(header)
+            .child(v_flex()
+            .flex_1()
+            .min_h(0)
+            .min_w(0)
+            .px(8)
+            .pb(8)
+            .gap(6)
+            .child(tabs)
             .child(div().flex_none().h(1).bg(themeColor(colors, 'border')))
             .child(v_flex()
             .id('github-' + scope + kind)
@@ -50,6 +58,6 @@ export class GithubPanel extends View {
             .when(Boolean(data?.cursor && !state.busy), (el) => el.child(button(colors, 'more', 'Load more', false, (cx) => {
             state.sync(cx, 'more');
             cx.notify();
-        }))));
+        })))));
     }
 }

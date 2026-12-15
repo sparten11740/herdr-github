@@ -1,18 +1,37 @@
 import { checking, exec } from 'herdr';
 import { GithubClient } from '../../lib/gh/github.js';
 import { context, panelVisible } from '../../lib/herdr/context.js';
+import { readPreferences, savePreferences } from './preferences.js';
+const client = new GithubClient(exec);
 export class PanelState {
-    kind = 'pr';
-    filters = { pr: 'branch', issue: 'assigned' };
-    client = new GithubClient(exec);
+    preferences = readPreferences();
     serial = 0;
     last = 0;
     busy = false;
     key;
+    location;
+    header;
+    filterOpen = false;
     data;
     error;
+    get kind() {
+        return this.preferences.kind;
+    }
     get scope() {
-        return this.filters[this.kind];
+        return this.preferences.filters[this.kind];
+    }
+    select(kind, scope) {
+        this.filterOpen = false;
+        this.preferences.kind = kind;
+        if (scope)
+            this.preferences.filters[kind] = scope;
+        if (!checking())
+            savePreferences(this.preferences);
+    }
+    show(result) {
+        this.data = result;
+        if (result)
+            this.header = { name: result.name, branch: result.branch, url: result.url };
     }
     get due() {
         return !this.busy && Date.now() - this.last >= 60000;
@@ -22,6 +41,12 @@ export class PanelState {
             return;
         const { kind, scope } = this;
         const ctx = context(scope === 'session');
+        const location = JSON.stringify([ctx?.cwd, ctx?.on, ctx?.branch]);
+        if (this.location !== location) {
+            this.header = undefined;
+            this.location = location;
+            this.filterOpen = false;
+        }
         const key = JSON.stringify([ctx, kind, scope]);
         if (key !== this.key) {
             this.key = key;
@@ -38,10 +63,10 @@ export class PanelState {
         this.busy = true;
         cx.spawn(async (task) => {
             try {
-                const data = await this.client.load(ctx, kind, scope, mode !== 'auto', previous);
+                const data = await client.load(ctx, kind, scope, mode !== 'auto', previous);
                 if (serial !== this.serial)
                     return;
-                this.data = data;
+                this.show(data);
                 this.error = undefined;
             }
             catch (error) {
