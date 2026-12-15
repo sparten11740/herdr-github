@@ -1,0 +1,20 @@
+#!/bin/sh
+# Pass through everything except a non-browser PR creation.
+set -eu
+: "${HERDR_REAL_GH:?Use github-session instead of adding bin to PATH}"
+if [ "${1-}" != pr ] || [ "${2-}" != create ]; then exec "$HERDR_REAL_GH" "$@"; fi
+for arg do
+  case "$arg" in --dry-run|--web|-w) exec "$HERDR_REAL_GH" "$@";; esac
+done
+output=$("$HERDR_REAL_GH" "$@") || {
+  status=$?
+  if [ -n "$output" ]; then printf '%s\n' "$output"; fi
+  exit "$status"
+}
+printf '%s\n' "$output"
+url=$(printf '%s\n' "$output" | tail -n 1)
+if printf '%s\n' "$url" | grep -Eq '^https://[a-zA-Z0-9.:-]+/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+/pull/[0-9]+$'; then
+  key=$(printf '%s' "$url" | cksum | cut -d ' ' -f1)
+  hc label "$HC_TERMINAL_ID" "github.pr.$HERDR_GITHUB_SESSION.$key=$url" >/dev/null && exit 0
+fi
+echo "PR created but Herdr could not record it." >&2

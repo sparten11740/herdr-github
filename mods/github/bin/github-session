@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+: "${HC_TERMINAL_ID:?Run inside a Herdr terminal}"
+: "${1:?Usage: github-session agent [args...]}"
+if [ -n "${HERDR_GITHUB_SESSION:-}" ]; then
+  echo "Start a new session from a separate Herdr terminal." >&2
+  exit 1
+fi
+HERDR_REAL_GH=$(command -v gh)
+HERDR_GITHUB_SESSION=$(uuidgen | tr -d '-')
+test -n "$HERDR_GITHUB_SESSION"
+export HERDR_REAL_GH HERDR_GITHUB_SESSION
+hc label "$HC_TERMINAL_ID" "github.session=$HERDR_GITHUB_SESSION" >/dev/null
+export PATH="$(cd "$(dirname "$0")" && pwd)/shim:$PATH"
+exec "$@"
