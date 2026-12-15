@@ -8,7 +8,9 @@
   "scripts": {
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "lint": "oxlint",
+    "lint": "oxlint && pnpm lint:graphql",
+    "lint:graphql": "node scripts/lint-graphql.ts",
+    "schema:update": "node scripts/update-schema.ts && pnpm lint:graphql",
     "lint:fix": "oxlint --fix",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.mod.json --noEmit",
     "typecheck:herdr": "node scripts/sync-herdr-types.ts && tsc -p tsconfig.herdr.json",
