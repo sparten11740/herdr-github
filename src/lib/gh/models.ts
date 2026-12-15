@@ -12,7 +12,16 @@ export type Item = {
   reviewDecision?: string;
   commits?: { nodes: { commit: { statusCheckRollup?: { state: string } } }[] };
 };
-export type Result = { name: string; url: string; branch: string; rows: Item[]; message?: string; cursor?: string; warning?: string };
+export type Result = {
+  name: string;
+  url: string;
+  branch: string;
+  rows: Item[];
+  message?: string;
+  cursor?: string;
+  pageCount?: number;
+  warning?: string;
+};
 export type Kind = keyof typeof scopes;
 export type Scope = keyof typeof scopes.pr | keyof typeof scopes.issue;
 export const scopes = {

@@ -1,5 +1,5 @@
 import { listQuery, sessionQuery } from './github-queries.js';
-import { runner, branchRows } from './repository.js';
+import { runner, branchRows, checkoutHashes } from './repository.js';
 import { ResultCache } from './result-cache.js';
 import { sessionNumbers } from './session.js';
 async function resolveRepository(run) {
@@ -64,45 +64,61 @@ async function pages(run, repo, branch, kind, scope, cursor) {
     add('issue', 'all', data.repository?.issues);
     add('issue', 'assigned', data.assigned);
     add('issue', 'involved', data.involved);
-    const pulls = results.find((page) => page.scope === 'branch');
-    if (pulls)
-        pulls.result.rows = await branchRows(run, branch, pulls.result.rows);
-    if (!results.some((page) => page.kind === kind && page.scope === scope))
-        throw new Error(warning || 'Incomplete response from GitHub.');
     return results;
+}
+function append(previous, next) {
+    const rows = new Map([...previous.rows, ...next.rows].map((item) => [item.number, item]));
+    return { ...next, rows: [...rows.values()], pageCount: (previous.pageCount ?? 1) + 1, warning: previous.warning ?? next.warning };
 }
 export class GithubClient {
     exec;
     cache = new ResultCache();
+    request = 0;
     constructor(exec) {
         this.exec = exec;
     }
-    async load(context, kind, scope, refresh = false, previous) {
+    cached(context, kind, scope) {
+        const result = this.cache.get(context, kind, scope);
+        return scope === 'branch' && result ? branchRows(result) : result;
+    }
+    async load(context, kind, scope, previous, onResolved) {
+        const request = ++this.request;
         const run = runner(this.exec, context);
         const branch = await run('git', ['branch', '--show-current']);
-        const cached = this.cache.get(context, branch, kind, scope);
-        if (!refresh && !previous && cached)
-            return cached;
         const repo = await resolveRepository(run);
-        const prior = previous?.url === repo.url && previous.branch === branch ? previous : undefined;
-        const time = Date.now();
-        const found = scope === 'session'
-            ? [
-                {
-                    kind,
-                    scope,
-                    result: await sessionPulls(run, repo, context.urls, { name: repo.nameWithOwner, url: repo.url, branch, rows: [] }),
-                },
-            ]
-            : await pages(run, repo, branch, kind, scope, prior?.cursor);
-        for (const page of found) {
-            if (prior?.cursor)
-                page.result.rows = [...new Map([...prior.rows, ...page.result.rows].map((item) => [item.number, item])).values()];
-            this.cache.put(context, page, time);
+        this.cache.resolve(context, repo.url, request);
+        const cached = this.cache.get(context, kind, scope, branch, repo.url);
+        let hashes;
+        async function visibleRows(result) {
+            if (scope !== 'branch')
+                return result;
+            if (result.rows.some((row) => row.isCrossRepository))
+                hashes ??= await checkoutHashes(run);
+            return branchRows(result, hashes);
         }
-        const selected = found.find((page) => page.kind === kind && page.scope === scope);
-        if (!selected)
-            throw new Error('Missing GitHub results.');
-        return selected.result;
+        onResolved?.(repo, branch, cached && (await visibleRows(cached)));
+        if (scope === 'session') {
+            const result = await sessionPulls(run, repo, context.urls, { name: repo.nameWithOwner, url: repo.url, branch, rows: [] });
+            this.cache.put(context, { kind, scope, result }, request);
+            return result;
+        }
+        const prior = previous?.url === repo.url && previous.branch === branch ? previous : undefined;
+        const start = prior?.cursor && prior.cursor === cached?.cursor ? cached : undefined;
+        const count = start ? 1 : prior ? (prior.pageCount ?? 1) + 1 : (cached?.pageCount ?? 1);
+        const fetchPages = async (remaining, result) => {
+            const batch = await pages(run, repo, branch, kind, scope, result?.cursor);
+            const selected = batch.find((page) => page.kind === kind && page.scope === scope);
+            if (!selected)
+                throw new Error('Incomplete response from GitHub.');
+            for (const page of batch) {
+                if (page !== selected && !this.cache.get(context, page.kind, page.scope, branch, repo.url)?.pageCount)
+                    this.cache.put(context, page, request);
+            }
+            const next = result ? append(result, selected.result) : selected.result;
+            return remaining > 1 && next.cursor ? fetchPages(remaining - 1, next) : next;
+        };
+        const result = await fetchPages(count, start);
+        this.cache.put(context, { kind, scope, result }, request);
+        return visibleRows(result);
     }
 }

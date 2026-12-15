@@ -12,9 +12,10 @@ export function runner(exec, { cwd, on }) {
         return result.stdout.trim();
     };
 }
-export async function branchRows(run, branch, rows) {
-    const hashes = rows.some((pull) => pull.isCrossRepository)
-        ? await Promise.all(['HEAD', '@{upstream}'].map((ref) => run('git', ['rev-parse', '--verify', ref]).catch(() => undefined)))
-        : [];
-    return rows.filter((pull) => pull.headRefName === branch && (!pull.isCrossRepository || (pull.headRefOid && hashes.includes(pull.headRefOid))));
+export function checkoutHashes(run) {
+    return Promise.all(['HEAD', '@{upstream}'].map((ref) => run('git', ['rev-parse', '--verify', ref]).catch(() => undefined)));
+}
+export function branchRows(result, hashes = []) {
+    const rows = result.rows.filter((pull) => pull.headRefName === result.branch && (!pull.isCrossRepository || (pull.headRefOid && hashes.includes(pull.headRefOid))));
+    return { ...result, rows };
 }

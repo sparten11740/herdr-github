@@ -52,7 +52,7 @@ export class PanelState {
     const key = JSON.stringify([ctx, kind, scope]);
     if (key !== this.key) {
       this.key = key;
-      this.data = undefined;
+      this.show(ctx ? client.cached(ctx, kind, scope) : undefined);
       this.error = undefined;
       this.busy = false;
       this.serial++;
@@ -63,7 +63,13 @@ export class PanelState {
     this.busy = true;
     cx.spawn(async (task) => {
       try {
-        const data = await client.load(ctx, kind, scope, mode !== 'auto', previous);
+        const data = await client.load(ctx, kind, scope, previous, (repo, branch, cached) => {
+          if (serial !== this.serial) return;
+          if (this.header?.branch === branch && this.header.url === repo.url && !cached) return;
+          this.header = { name: repo.nameWithOwner, url: repo.url, branch };
+          this.data = cached;
+          task.notify();
+        });
         if (serial !== this.serial) return;
         this.show(data);
         this.error = undefined;

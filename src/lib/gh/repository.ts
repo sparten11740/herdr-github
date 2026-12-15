@@ -1,6 +1,6 @@
 import type { exec as execute } from 'herdr';
 
-import type { RepoContext, Item } from './models.js';
+import type { RepoContext, Result } from './models.js';
 
 export type Run = (command: string, args: string[]) => Promise<string>;
 
@@ -18,11 +18,13 @@ export function runner(exec: typeof execute, { cwd, on }: RepoContext): Run {
   };
 }
 
-export async function branchRows(run: Run, branch: string, rows: Item[]) {
-  const hashes = rows.some((pull) => pull.isCrossRepository)
-    ? await Promise.all(['HEAD', '@{upstream}'].map((ref) => run('git', ['rev-parse', '--verify', ref]).catch(() => undefined)))
-    : [];
-  return rows.filter(
-    (pull) => pull.headRefName === branch && (!pull.isCrossRepository || (pull.headRefOid && hashes.includes(pull.headRefOid))),
+export function checkoutHashes(run: Run) {
+  return Promise.all(['HEAD', '@{upstream}'].map((ref) => run('git', ['rev-parse', '--verify', ref]).catch(() => undefined)));
+}
+
+export function branchRows(result: Result, hashes: (string | undefined)[] = []): Result {
+  const rows = result.rows.filter(
+    (pull) => pull.headRefName === result.branch && (!pull.isCrossRepository || (pull.headRefOid && hashes.includes(pull.headRefOid))),
   );
+  return { ...result, rows };
 }
