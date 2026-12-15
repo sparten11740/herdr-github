@@ -39,7 +39,7 @@ it.skipIf(!existsSync(source))('updates the installed tab bar copy once and pres
     const plan = await syncMirror(source, folder);
     expect(plan.supported).toBe(true);
     const script = readFileSync(join(folder, 'main.js'), 'utf8');
-    expect(script).toContain('panelButton("github", "GitHub"');
+    expect(script).toContain('panelButton("github", "GitHub", "mods/github/github.svg")');
     expect(script.indexOf('panelButton("github"')).toBeGreaterThan(script.indexOf('panelButton("changes"'));
     for (const code of plan.writes.values()) parse(code, { sourceType: 'module', ecmaVersion: 'latest' });
     expect((await syncMirror(source, folder)).writes.size).toBe(0);

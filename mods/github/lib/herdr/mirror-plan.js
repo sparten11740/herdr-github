@@ -15,7 +15,7 @@ export function addGithubButton(source) {
     patch('const panelWidths = ', 'const panelWidths = 80 + ');
     patch('panel === "changes").length', 'panel === "changes" || panel === "github").length');
     const changes = '.when(panelIcons && enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))';
-    patch(changes, changes + '\n        .when(panelIcons, el => el.child(panelButton("github", "GitHub", "mods/github/pull.svg")))');
+    patch(changes, changes + '\n        .when(panelIcons, el => el.child(panelButton("github", "GitHub", "mods/github/github.svg")))');
     return js;
 }
 export function planMirror(upstream, mirror) {
