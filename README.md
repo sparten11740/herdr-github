@@ -15,6 +15,8 @@ Follow the installation steps under “Built from” in the repository’s RECIP
 
 To return to your original layout, press **Ctrl-Shift-L** and select it.
 
+Use the filter pill to the right of **Pull requests** and **Issues**. Herdr remembers the last tab and each tab’s filter across restarts.
+
 ## Pull requests
 
 Each pull request shows its review decision and CI status when available. Hover over a row to see the full details.
@@ -29,7 +31,7 @@ Each pull request shows its review decision and CI status when available. Hover 
 - **Involved** also includes open issues you opened, commented on or were mentioned in.
 - **All open** shows every open issue in the repository.
 
-The panel refreshes about once a minute while open. Click **Refresh** to update it immediately or **Load more** to see the next 30 results.
+When you return to a view, the panel shows cached results while it checks GitHub for updates. Results stay in memory until Herdr closes or the cache fills. The panel refreshes all loaded pages about once a minute while open. Click the refresh icon beside the branch to update it immediately or **Load more** to see the next 30 results.
 
 ## Track a session
 
