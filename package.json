@@ -6,6 +6,9 @@
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "scripts": {
+    "build": "node scripts/build.ts",
+    "mod:install": "pnpm build && node scripts/install-mod.ts",
+    "layout:install": "node scripts/install-layout.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint && pnpm lint:graphql",
