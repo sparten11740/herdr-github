@@ -1,7 +1,7 @@
 import type { AsyncContext, Context, Element, Entity, ViewClass } from 'gpui-kit';
 import { View, div } from 'gpui-kit';
 import type { Props } from 'gpui-shell';
-import { appHome, checking, notify } from 'herdr';
+import { appHome, checking, notify, props as blockProps } from 'herdr';
 
 import { HERDR_TABS_PATH, MIRROR_PATH, MIRROR_FOLDER } from './constants.js';
 import { syncMirror } from './lib/herdr/mirror-sync.js';
@@ -28,7 +28,8 @@ async function loadTabs(): Promise<ViewClass> {
 export default class Github extends View {
   private content?: View;
   private failure?: string;
-  override init(props: Props | undefined, cx: AsyncContext): void {
+  override init(given: Props | undefined, cx: AsyncContext): void {
+    const props: Props | undefined = given ?? blockProps();
     if (props?.part !== 'tabs' || checking()) {
       this.content = new GithubPanel(props);
       this.content.init?.(props, cx);

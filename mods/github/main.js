@@ -1,5 +1,5 @@
 import { View, div } from 'gpui-kit';
-import { appHome, checking, notify } from 'herdr';
+import { appHome, checking, notify, props as blockProps } from 'herdr';
 import { HERDR_TABS_PATH, MIRROR_PATH, MIRROR_FOLDER } from './constants.js';
 import { syncMirror } from './lib/herdr/mirror-sync.js';
 import { GithubPanel } from './ui/panel/panel.js';
@@ -23,7 +23,8 @@ async function loadTabs() {
 export default class Github extends View {
     content;
     failure;
-    init(props, cx) {
+    init(given, cx) {
+        const props = given ?? blockProps();
         if (props?.part !== 'tabs' || checking()) {
             this.content = new GithubPanel(props);
             this.content.init?.(props, cx);

@@ -13,6 +13,16 @@ declare module 'gpui-kit' {
   };
 
   export type Element = {
+    trigger(element: Element): Element;
+    content(element: Element): Element;
+    anchor(value: 'top_right'): Element;
+    open(value: boolean): Element;
+    on_open_change(handler: (value: boolean, cx: Context) => void): Element;
+    w(value: number): Element;
+    border_1(): Element;
+    border_color(color: Color): Element;
+    shadow_sm(): Element;
+    spin(ms: number): Element;
     gap(value: number): Element;
     font_medium(): Element;
     truncate(): Element;
@@ -27,6 +37,7 @@ declare module 'gpui-kit' {
     min_h(value: number): Element;
     min_w(value: number): Element;
     p(value: number): Element;
+    pb(value: number): Element;
     px(value: number): Element;
     flex_1(): Element;
     flex_none(): Element;
@@ -69,6 +80,7 @@ declare module 'gpui-kit' {
 declare module 'gpui-base' {
   import type { Element } from 'gpui-kit';
 
+  export const Popover: { new: (id: string) => Element };
   export function h_flex(): Element;
   export function v_flex(): Element;
 }
@@ -86,6 +98,7 @@ declare module 'herdr' {
   export function terminals(): { address: string; labels?: Record<string, string> }[];
   export function layout(): unknown;
   export function window(): { visible: boolean } | null;
+  export function props(): Record<string, unknown> | undefined;
   export function appHome(): string;
   export function checking(): boolean;
   export function theme(): Record<string, string>;
